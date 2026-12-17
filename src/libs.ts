@@ -2,7 +2,7 @@ import { ModelType } from 'functional-models'
 import kebabCase from 'lodash/kebabCase.js'
 import isString from 'lodash/isString.js'
 
-const getSystemInfrastructureName = ({
+export const getSystemInfrastructureName = ({
   environment,
   systemName,
   component,
@@ -16,7 +16,7 @@ const getSystemInfrastructureName = ({
     : kebabCase(`${systemName}-${environment}`)
 }
 
-const defaultGetTableNameForModel = (
+export const defaultGetTableNameForModel = (
   environment: string,
   systemName: string,
   model: ModelType<any> | string
@@ -25,15 +25,9 @@ const defaultGetTableNameForModel = (
   return getSystemInfrastructureName({ systemName, environment, component })
 }
 
-const getMongoCollectionNameForModel = () => (model: any | string) => {
+export const getMongoCollectionNameForModel = () => (model: any | string) => {
   if (isString(model)) {
     return kebabCase(model)
   }
   return kebabCase(model.getName())
-}
-
-export {
-  getMongoCollectionNameForModel,
-  defaultGetTableNameForModel,
-  getSystemInfrastructureName,
 }

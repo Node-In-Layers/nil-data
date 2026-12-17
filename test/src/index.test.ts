@@ -7,6 +7,8 @@ describe('/src/index.ts', () => {
     assert.isOk(instance)
     assert.equal(instance.name, '@node-in-layers/data')
     assert.isOk(instance.services)
+    assert.isOk(instance.config)
+    assert.isFunction(instance.config.schema.safeParse)
     assert.isUndefined((instance as Record<string, unknown>).features)
     assert.isUndefined(
       (instance as Record<string, unknown>).ModelCrudsInterface

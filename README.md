@@ -27,42 +27,51 @@ To use this package you must do the following:
 
 We recommend that you put the `data` domain as one of the earliest domains; it does not have any requirements, and subsequent packages likely want to use it.
 
-We recommend that you put the `models` layer
+`DataConfig` is a domain config slice. Compose it in your app types with `ConfigWith<[DataConfig, ...]>` and type layers the same way. The package exports `config.schema`, which `loadSystem` validates after globals.
 
-#### Example inside a `config.dev.mjs` file:
+Import domains statically. Do not use `Promise.all` / dynamic `import()` to build the `domains` list.
 
-```javascript
-import { CoreNamespace } from '@node-in-layers/core/index.js'
-import { DataNamespace } from '@node-in-layers/data/index.js'
+```typescript
+// src/types.ts
+import { ConfigWith } from '@node-in-layers/core'
+import { DataConfig } from '@node-in-layers/data'
 
-const core = {
-  domains: await Promise.all([
-    import('@node-in-layers/data/index.js'), // Right here
-    import('@node-in-layers/http/index.js'),
-    import('./src/my-local-app/index.js'),
-  ]),
-  layerOrder: ['services', 'features'],
-  logLevel: 'debug',
-  logFormat: 'json',
-  // Adds the automatic CRUD wrappers to service and features.
-  modelCruds: true,
-  // Makes the models backed by an orm.
-  modelFactory: '@node-in-layers/data',
-}
+export type SystemConfig = ConfigWith<[DataConfig]>
+```
 
-const data = {
-  databases: {
-    default: {
-      datastoreType: 'mysql',
+#### Example inside a `config.base.mts` file:
+
+```typescript
+import { CoreNamespace, LogFormat, LogLevelNames } from '@node-in-layers/core'
+import { DataNamespace } from '@node-in-layers/data'
+import * as nilData from '@node-in-layers/data'
+import * as myLocalApp from './src/my-local-app/index.js'
+import { SystemConfig } from './src/types.js'
+
+export default (): SystemConfig => ({
+  systemName: 'my-system-name',
+  environment: 'base',
+  [CoreNamespace.root]: {
+    domains: [nilData, myLocalApp],
+    layerOrder: ['services', 'features'],
+    logging: {
+      logLevel: LogLevelNames.debug,
+      logFormat: LogFormat.json,
+    },
+    modelCruds: true,
+    modelFactory: '@node-in-layers/data',
+  },
+  [DataNamespace.root]: {
+    databases: {
+      default: {
+        datastoreType: 'mysql',
+        host: 'localhost',
+        port: 3306,
+        username: 'app',
+        password: 'secret',
+      },
     },
   },
-}
-
-export default () => ({
-  systemName: 'my-system-name',
-  environment: 'dev',
-  [CoreNamespace.root]: core,
-  [DataNamespace.root]: data,
 })
 ```
 
@@ -72,54 +81,53 @@ This package has support for configuring multiple databases through the config f
 
 In the following example we configure 3 databases. 1 is the default, the 2nd is a database for "caching" and the 3rd is a database that has "legacy data" in it.
 
-```javascript
-import { CoreNamespace } from '@node-in-layers/core/index.js'
-import { DataNamespace } from '@node-in-layers/data/index.js'
+```typescript
+import { CoreNamespace, LogFormat, LogLevelNames } from '@node-in-layers/core'
+import { DataNamespace } from '@node-in-layers/data'
+import * as nilData from '@node-in-layers/data'
+import * as myLocalApp from './src/my-local-app/index.js'
+import { SystemConfig } from './src/types.js'
 
-const core = {
-  domains: await Promise.all([
-    import('@node-in-layers/data/index.js'), // Right here
-    import('@node-in-layers/http/index.js'),
-    import('./src/my-local-app/index.js'),
-  ]),
-  layerOrder: ['services', 'features'],
-  logLevel: 'debug',
-  logFormat: 'json',
-  // Adds the automatic CRUD wrappers to service and features.
-  modelCruds: true,
-  // Makes the models backed by an orm.
-  modelFactory: '@node-in-layers/data',
-  customModelFactory: {
-    myApp: {
-      // Model named "MyModelsPluralName" is backed by the myCacheDb database
-      MyModelsPluralName: ['@node-in-layers/data', 'myCacheDb'],
-      // Model named "AnotherModels" is backed by the database myLegacyData
-      AnotherModels: ['@node-in-layers/data', 'myLegacyData'],
-    },
-  },
-}
-
-const data = {
-  databases: {
-    default: {
-      datastoreType: 'mysql',
-    },
-    myCacheDb: {
-      datastoreType: 'dynamo',
-      awsRegion: 'us-east-1',
-    },
-    myLegacyData: {
-      datastoreType: 'sqlite',
-      filename: '/data/legacy.sqlite3',
-    },
-  },
-}
-
-export default () => ({
+export default (): SystemConfig => ({
   systemName: 'my-system-name',
   environment: 'dev',
-  [CoreNamespace.root]: core,
-  [DataNamespace.root]: data,
+  [CoreNamespace.root]: {
+    domains: [nilData, myLocalApp],
+    layerOrder: ['services', 'features'],
+    logging: {
+      logLevel: LogLevelNames.debug,
+      logFormat: LogFormat.json,
+    },
+    modelCruds: true,
+    modelFactory: '@node-in-layers/data',
+    customModelFactory: {
+      myApp: {
+        // Model named "MyModelsPluralName" is backed by the myCacheDb database
+        MyModelsPluralName: ['@node-in-layers/data', 'myCacheDb'],
+        // Model named "AnotherModels" is backed by the database myLegacyData
+        AnotherModels: ['@node-in-layers/data', 'myLegacyData'],
+      },
+    },
+  },
+  [DataNamespace.root]: {
+    databases: {
+      default: {
+        datastoreType: 'mysql',
+        host: 'localhost',
+        port: 3306,
+        username: 'app',
+        password: 'secret',
+      },
+      myCacheDb: {
+        datastoreType: 'dynamo',
+        awsRegion: 'us-east-1',
+      },
+      myLegacyData: {
+        datastoreType: 'sqlite',
+        filename: '/data/legacy.sqlite3',
+      },
+    },
+  },
 })
 ```
 
@@ -144,6 +152,8 @@ The underlying libraries needed to make sql databases work are not bundled. In o
 
 ## Configurations
 
+`environment` and `systemName` are taken from the system config and injected by the data services layer. Do not put them on each database entry.
+
 The following contains examples of configurations for each database:
 
 ### Dynamo Database
@@ -151,8 +161,6 @@ The following contains examples of configurations for each database:
 ```typescript
 {
   datastoreType: 'dynamo',
-  environment: Environment,
-  serviceName: PeteServiceName,
   awsRegion: string
   httpsAgentConfig?: {
     keepAlive?: boolean
@@ -174,12 +182,11 @@ The following contains examples of configurations for each database:
 ```typescript
 {
   datastoreType: 'mongo',
-  environment: Environment,
-  serviceName: PeteServiceName,
   host: string
   port?: number
   username?: string
   password?: string
+  connectionString?: string
 }
 ```
 
@@ -188,8 +195,6 @@ The following contains examples of configurations for each database:
 ```typescript
 {
   datastoreType: 'mysql',
-  environment: Environment,
-  serviceName: PeteServiceName,
   host: string
   port?: number
   username?: string
@@ -202,8 +207,6 @@ The following contains examples of configurations for each database:
 ```typescript
 {
   datastoreType: 'opensearch',
-  environment: Environment,
-  serviceName: PeteServiceName,
   username: string
   password: string
   host: string
@@ -215,8 +218,6 @@ The following contains examples of configurations for each database:
 ```typescript
 {
   datastoreType: 'postgres',
-  environment: Environment,
-  serviceName: PeteServiceName,
   host: string
   port?: number
   username?: string
@@ -229,8 +230,6 @@ The following contains examples of configurations for each database:
 ```typescript
 {
   datastoreType: 'sqlite',
-  environment: Environment,
-  serviceName: PeteServiceName,
   filename: string
 }
 ```

@@ -1,6 +1,10 @@
 import https from 'node:https'
 import { memoizeValueSync } from '@node-in-layers/core/utils.js'
-import { CrossLayerProps, ServicesContext } from '@node-in-layers/core/index.js'
+import {
+  ConfigWith,
+  CrossLayerProps,
+  ServicesContext,
+} from '@node-in-layers/core'
 import {
   DatastoreAdapter,
   createOrm,
@@ -307,7 +311,9 @@ const _supportedToDatastoreAdapterFunc: Record<
   [SupportedDatabase.redis]: createRedisDatabaseObjects,
 }
 
-const create = (context: ServicesContext<DataConfig>): DataServices => {
+export const create = (
+  context: ServicesContext<ConfigWith<[DataConfig]>>
+): DataServices => {
   const databases = get(context, 'config.@node-in-layers/data.databases') as
     | MultiDatabasesProps
     | undefined
@@ -418,5 +424,3 @@ const create = (context: ServicesContext<DataConfig>): DataServices => {
     getModelProps,
   }
 }
-
-export { create }

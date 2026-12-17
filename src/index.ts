@@ -1,7 +1,6 @@
 import { DataNamespace } from './types.js'
 
-const name = DataNamespace.root
-
-export { name }
+export const name = DataNamespace.root
 export * as services from './services.js'
+export * as config from './config.js'
 export * from './types.js'

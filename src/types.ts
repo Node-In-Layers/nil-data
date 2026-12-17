@@ -4,13 +4,13 @@ import {
   DatastoreAdapter,
   Orm,
 } from 'functional-models'
-import { Config, GetModelPropsFunc } from '@node-in-layers/core/index.js'
+import { GetModelPropsFunc } from '@node-in-layers/core'
 
-enum DataNamespace {
+export enum DataNamespace {
   root = '@node-in-layers/data',
 }
 
-enum SupportedDatabase {
+export enum SupportedDatabase {
   memory = 'memory',
   json = 'json',
   dynamo = 'dynamo',
@@ -22,7 +22,7 @@ enum SupportedDatabase {
   sqlite = 'sqlite',
 }
 
-type BasicDatabaseProps = Readonly<{
+export type BasicDatabaseProps = Readonly<{
   environment: string
   systemName: string
   getTableNameForModel?: (
@@ -33,18 +33,18 @@ type BasicDatabaseProps = Readonly<{
   additionalArgs?: readonly any[]
 }>
 
-type KnexConfigProps = Readonly<{
+export type KnexConfigProps = Readonly<{
   username?: string
   port?: number
   host?: string
   password?: string
 }>
 
-type SqliteConfigProps = Readonly<{
+export type SqliteConfigProps = Readonly<{
   filename: string
 }>
 
-type SqlDatabaseObjectsProps = Readonly<{
+export type SqlDatabaseObjectsProps = Readonly<{
   datastoreType:
     | SupportedDatabase.mysql
     | SupportedDatabase.postgres
@@ -53,7 +53,7 @@ type SqlDatabaseObjectsProps = Readonly<{
   BasicDatabaseProps &
   (KnexConfigProps | SqliteConfigProps)
 
-type MongoDatabaseObjectsProps = Readonly<{
+export type MongoDatabaseObjectsProps = Readonly<{
   host: string
   port?: number
   username?: string
@@ -62,14 +62,14 @@ type MongoDatabaseObjectsProps = Readonly<{
 }> &
   BasicDatabaseProps
 
-type OpensearchDatabaseObjectsProps = Readonly<{
+export type OpensearchDatabaseObjectsProps = Readonly<{
   username: string
   password: string
   host: string
 }> &
   BasicDatabaseProps
 
-type DynamoDatabaseObjectsProps = Readonly<{
+export type DynamoDatabaseObjectsProps = Readonly<{
   awsRegion: string
   awsClientProps?: Record<string, any>
   httpsAgentConfig?: {
@@ -79,20 +79,20 @@ type DynamoDatabaseObjectsProps = Readonly<{
 }> &
   BasicDatabaseProps
 
-type JsonDatabaseObjectsProps = Readonly<{
+export type JsonDatabaseObjectsProps = Readonly<{
   filePath: string
   databaseMode?: boolean
 }> &
   BasicDatabaseProps
 
-type RedisDatabaseObjectsProps = Readonly<{
+export type RedisDatabaseObjectsProps = Readonly<{
   host: string
   port?: number
   username?: string
   password?: string
 }>
 
-type DatabaseObjectsProps = Readonly<{
+export type DatabaseObjectsProps = Readonly<{
   datastoreType: SupportedDatabase
 }> &
   BasicDatabaseProps &
@@ -105,36 +105,37 @@ type DatabaseObjectsProps = Readonly<{
     | JsonDatabaseObjectsProps
   )
 
-type SearchResult<T extends DataDescription> = Readonly<{
+export type SearchResult<T extends DataDescription> = Readonly<{
   instances: readonly T[]
   page?: any
 }>
 
-type NonProvidedDatabaseProps = Omit<
+export type NonProvidedDatabaseProps = Omit<
   DatabaseObjectsProps,
   'systemName' | 'environment'
 >
 
-type DefaultDatabaseProps = {
+export type DefaultDatabaseProps = {
   default: NonProvidedDatabaseProps
 }
 
-type MultiDatabasesProps = DefaultDatabaseProps &
+export type MultiDatabasesProps = DefaultDatabaseProps &
   Record<string, NonProvidedDatabaseProps>
 
 /**
- * A config that uses databases.
+ * Data domain config slice. Compose into a system with ConfigWith<[DataConfig, ...]>.
  */
-type DataConfig = Config & {
-  [DataNamespace.root]: {
+export type DataConfig = Readonly<{
+  [DataNamespace.root]: Readonly<{
     databases: DefaultDatabaseProps | MultiDatabasesProps
-  }
-}
+  }>
+}>
+
 /**
  * Represents a set of database related objects. Both highlevel and low level.
  * These objects can be utilized deep inside a services layer, to access data.
  */
-type DatabaseObjects<T extends object = object> = {
+export type DatabaseObjects<T extends object = object> = {
   /**
    * This datastoreAdapter is used for backing the ORM system.
    */
@@ -148,7 +149,7 @@ type DatabaseObjects<T extends object = object> = {
 /**
  * Data services.
  */
-type DataServices = Readonly<{
+export type DataServices = Readonly<{
   getDatabaseObjects: (props: DatabaseObjectsProps) => DatabaseObjects
   getOrm: (props: { datastoreAdapter: DatastoreAdapter }) => Orm
   /**
@@ -169,41 +170,18 @@ type DataServices = Readonly<{
 /**
  * The services for the Data package.
  */
-type DataServicesLayer = Readonly<{
+export type DataServicesLayer = Readonly<{
   [DataNamespace.root]: DataServices
 }>
 
 /**
  * The default database configured.
  */
-type DefaultDatabase = {
+export type DefaultDatabase = {
   default: DatabaseObjects
 }
 
 /**
  * 1 or more databases configured
  */
-type MultiDatabases = DefaultDatabase & Record<string, DatabaseObjects>
-
-export {
-  DataServices,
-  DataNamespace,
-  SupportedDatabase,
-  MongoDatabaseObjectsProps,
-  DatabaseObjectsProps,
-  DynamoDatabaseObjectsProps,
-  BasicDatabaseProps,
-  OpensearchDatabaseObjectsProps,
-  SqlDatabaseObjectsProps,
-  KnexConfigProps,
-  SqliteConfigProps,
-  SearchResult,
-  DatabaseObjects,
-  DataConfig,
-  DataServicesLayer,
-  MultiDatabasesProps,
-  MultiDatabases,
-  NonProvidedDatabaseProps,
-  JsonDatabaseObjectsProps,
-  RedisDatabaseObjectsProps,
-}
+export type MultiDatabases = DefaultDatabase & Record<string, DatabaseObjects>
