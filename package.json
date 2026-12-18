@@ -1,7 +1,7 @@
 {
   "name": "@node-in-layers/data",
   "type": "module",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "A Node In Layers package used for handling databases.",
   "main": "index.js",
   "scripts": {
@@ -66,9 +66,9 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.721.0",
     "@aws-sdk/lib-dynamodb": "^3.721.0",
-    "@node-in-layers/core": "^1.20.0",
+    "@node-in-layers/core": "^1.20.1",
     "@opensearch-project/opensearch": "^2.13.0",
-    "functional-models": "^3.12.3",
+    "functional-models": "^3.12.4",
     "functional-models-orm-dynamo": "^3.0.0",
     "functional-models-orm-elastic": "^3.0.0",
     "functional-models-orm-json": "^3.0.2",
@@ -77,14 +77,14 @@
     "functional-models-orm-redis": "^1.0.0",
     "functional-models-orm-sql": "^3.0.0",
     "knex": "^3.1.0",
-    "lodash": "^4.17.23",
+    "lodash": "^4.18.1",
     "modern-async": "^2.0.4",
     "mongodb": "^7.10.1",
     "redis": "^6.0.0",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
-    "fast-xml-parser": "5.3.8"
+    "fast-xml-parser": ">=5.12.1"
   }
 }
