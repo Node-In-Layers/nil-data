@@ -1,7 +1,7 @@
 {
   "name": "@node-in-layers/data",
   "type": "module",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "A Node In Layers package used for handling databases.",
   "main": "index.js",
   "scripts": {
@@ -13,7 +13,7 @@
     "prettier": "prettier --write .",
     "prettier:check": "prettier -c .",
     "test": "export TS_NODE_PROJECT='./tsconfig.test.json' && mocha -r tsx ./test/src/*.test.ts ./test/src/**/*.test.ts ./test/src/**/**/*.test.ts",
-    "test:coverage": "nyc --all --reporter cobertura --reporter text --reporter lcov --reporter html npm run test",
+    "test:coverage": "c8 --all --reporter cobertura --reporter text --reporter lcov --reporter html npm run test",
     "test:features": "./node_modules/.bin/cucumber-js -p default"
   },
   "config": {
@@ -61,12 +61,13 @@
     "source-map-support": "^0.5.21",
     "ts-node": "^10.4.0",
     "tsx": "^4.19.2",
-    "typescript": "5.3.3"
+    "typescript": "5.3.3",
+    "c8": "^12.0.0"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.721.0",
     "@aws-sdk/lib-dynamodb": "^3.721.0",
-    "@node-in-layers/core": "^1.20.1",
+    "@node-in-layers/core": "^1.20.3",
     "@opensearch-project/opensearch": "^2.13.0",
     "functional-models": "^3.12.4",
     "functional-models-orm-dynamo": "^3.0.0",
@@ -85,6 +86,9 @@
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
-    "fast-xml-parser": ">=5.12.1"
+    "fast-xml-parser": ">=5.12.1",
+    "mocha": {
+      "yargs": "17.7.3"
+    }
   }
 }
