@@ -1,5 +1,8 @@
 # Data - A Node In Layers Package used for handling data and databases.
 
+![Unit Tests](https://github.com/Node-In-Layers/nil-data/actions/workflows/ut.yml/badge.svg?branch=main)
+[![Coverage Status](https://coveralls.io/repos/github/Node-In-Layers/nil-data/badge.svg?branch=main)](https://coveralls.io/github/Node-In-Layers/nil-data?branch=main)
+
 This repository focuses on accessing and manipulating data, especially the ability to easily communicate with different databases. This package provides the "getModelProps" interface, for `@node-in-layers/core` so that Models can be backed with an ORM.
 
 # How To Install
