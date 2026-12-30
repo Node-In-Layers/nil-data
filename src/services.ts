@@ -315,8 +315,7 @@ export const create = (
   context: ServicesContext<ConfigWith<[DataConfig]>>
 ): DataServices => {
   const databases = get(context, 'config.@node-in-layers/data.databases') as
-    | MultiDatabasesProps
-    | undefined
+    MultiDatabasesProps | undefined
   if (!databases) {
     throw new Error(
       `Must include "${DataNamespace.root}.databases" inside of a config that uses the "${DataNamespace.root}" namespace`
