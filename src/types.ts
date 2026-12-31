@@ -4,7 +4,7 @@ import {
   DatastoreAdapter,
   Orm,
 } from 'functional-models'
-import { GetModelPropsFunc } from '@node-in-layers/core'
+import { GetModelPropsFunc, DisposableLayer } from '@node-in-layers/core'
 
 export enum DataNamespace {
   root = '@node-in-layers/data',
@@ -141,7 +141,8 @@ export type DatabaseObjects<T extends object = object> = {
    */
   datastoreAdapter: DatastoreAdapter
   /**
-   * A cleanup function that should run at the end of the application, that cleans up database connections.
+   * @deprecated Managed automatically by the system dispose cycle (`system.dispose()`).
+   * Idempotent cleanup function for database connections.
    */
   cleanup: () => Promise<void>
 } & T
@@ -149,23 +150,25 @@ export type DatabaseObjects<T extends object = object> = {
 /**
  * Data services.
  */
-export type DataServices = Readonly<{
-  getDatabaseObjects: (props: DatabaseObjectsProps) => DatabaseObjects
-  getOrm: (props: { datastoreAdapter: DatastoreAdapter }) => Orm
-  /**
-   * Gets all databases. This is memoized, so on the first attempt, it will create connections to 1 or more databases
-   * and then give you access to those database objects for further use. Very useful in a services layer.
-   */
-  getDatabases: () => MultiDatabases
-  /**
-   * Runs cleanup on every database connection. Only run when the application is ending.
-   */
-  cleanup: () => Promise<void>
-  /**
-   * A function that gives ModelProps. This is useful for getting enabling ORM based models.
-   */
-  getModelProps: GetModelPropsFunc
-}>
+export type DataServices = DisposableLayer<
+  Readonly<{
+    getDatabaseObjects: (props: DatabaseObjectsProps) => DatabaseObjects
+    getOrm: (props: { datastoreAdapter: DatastoreAdapter }) => Orm
+    /**
+     * Gets all databases. This is memoized, so on the first attempt, it will create connections to 1 or more databases
+     * and then give you access to those database objects for further use. Very useful in a services layer.
+     */
+    getDatabases: () => MultiDatabases
+    /**
+     * @deprecated Use `system.dispose()` instead. Runs idempotent cleanup on every initialized database connection.
+     */
+    cleanup: () => Promise<void>
+    /**
+     * A function that gives ModelProps. This is useful for getting enabling ORM based models.
+     */
+    getModelProps: GetModelPropsFunc
+  }>
+>
 
 /**
  * The services for the Data package.

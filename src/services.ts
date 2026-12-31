@@ -1,8 +1,9 @@
 import https from 'node:https'
-import { memoizeValueSync } from '@node-in-layers/core/utils.js'
+import { state } from '@node-in-layers/core/utils.js'
 import {
   ConfigWith,
   CrossLayerProps,
+  DisposableLayer,
   ServicesContext,
 } from '@node-in-layers/core'
 import {
@@ -40,6 +41,7 @@ import {
   DataNamespace,
   NonProvidedDatabaseProps,
   DataServices,
+  MultiDatabases,
   MultiDatabasesProps,
   JsonDatabaseObjectsProps,
   RedisDatabaseObjectsProps,
@@ -53,6 +55,19 @@ import {
 const DEFAULT_MONGO_PORT = 27017
 const DEFAULT_REDIS_HOST = '127.0.0.1'
 const DEFAULT_REDIS_PORT = 6379
+
+type _DatabaseDisposer = () => Promise<void>
+
+const _createIdempotentDispose = (fn: _DatabaseDisposer): _DatabaseDisposer => {
+  const disposedState = state<boolean>(false)
+  return async () => {
+    if (disposedState.get().instance()) {
+      return
+    }
+    disposedState.set(true)
+    await fn()
+  }
+}
 
 const createMongoConnectionString = ({
   host,
@@ -92,9 +107,9 @@ const createRedisDatabaseObjects = ({
     datastoreAdapter: redisDatastoreAdapter.create({
       redisClient,
     }),
-    cleanup: async () => {
+    cleanup: _createIdempotentDispose(async () => {
       await redisClient.destroy()
-    },
+    }),
   }
 }
 
@@ -136,7 +151,7 @@ const createMongoDatabaseObjects = ({
       getTableNameForModel || getMongoCollectionNameForModel
     )(environment, systemName),
   })
-  const cleanup = async () => {
+  const cleanup = _createIdempotentDispose(async () => {
     return Promise.resolve()
       .then(async () => {
         await mongoClient.close()
@@ -157,7 +172,7 @@ const createMongoDatabaseObjects = ({
         }
         throw error
       })
-  }
+  })
   return {
     mongoClient,
     datastoreAdapter,
@@ -170,16 +185,16 @@ const createJsonDatabaseObjects = (
 ): DatabaseObjects => {
   const datastoreAdapter = jsonDb.datastoreAdapter.create(props)
   return {
-    cleanup: () => Promise.resolve(),
     datastoreAdapter,
+    cleanup: _createIdempotentDispose(() => datastoreAdapter.dispose()),
   }
 }
 
 const createMemoryDatabaseObjects = (): DatabaseObjects => {
   const datastoreAdapter = memoryDatastoreAdapter.create()
   return {
-    cleanup: () => Promise.resolve(),
     datastoreAdapter,
+    cleanup: _createIdempotentDispose(() => Promise.resolve()),
   }
 }
 
@@ -198,13 +213,15 @@ const createOpensearchDatabaseObjects = ({
     node,
   })
   return {
-    cleanup: () => Promise.resolve(),
     opensearchClient: client,
     datastoreAdapter: opensearchDatastoreAdapter.create({
       client,
       getIndexForModel: curry(
         getTableNameForModel || defaultGetTableNameForModel
       )(environment, systemName),
+    }),
+    cleanup: _createIdempotentDispose(async () => {
+      await client.close()
     }),
   }
 }
@@ -244,8 +261,10 @@ const createSqlDatabaseObjects = (
 
   return {
     knexClient,
-    cleanup: () => Promise.resolve(),
     datastoreAdapter,
+    cleanup: _createIdempotentDispose(async () => {
+      await knexClient.destroy()
+    }),
   }
 }
 
@@ -292,13 +311,16 @@ const createDynamoDatabaseObjects = ({
     dynamoLibs: aws3,
     dynamoDbClient,
     datastoreAdapter,
-    cleanup: () => Promise.resolve(),
+    cleanup: _createIdempotentDispose(async () => {
+      dynamoDbClient.destroy()
+      sslAgent.destroy()
+    }),
   }
 }
 
 const _supportedToDatastoreAdapterFunc: Record<
   SupportedDatabase,
-  DatabaseObjects<any>
+  (props: any) => DatabaseObjects<any>
 > = {
   [SupportedDatabase.memory]: createMemoryDatabaseObjects,
   [SupportedDatabase.dynamo]: createDynamoDatabaseObjects,
@@ -313,7 +335,7 @@ const _supportedToDatastoreAdapterFunc: Record<
 
 export const create = (
   context: ServicesContext<ConfigWith<[DataConfig]>>
-): DataServices => {
+): DisposableLayer<DataServices> => {
   const databases = get(context, 'config.@node-in-layers/data.databases') as
     MultiDatabasesProps | undefined
   if (!databases) {
@@ -322,12 +344,18 @@ export const create = (
     )
   }
 
+  const databasesState = state<MultiDatabases | undefined>(undefined)
+  const disposersState = state<readonly _DatabaseDisposer[]>([])
+
   const getDatabaseObjects = (props: DatabaseObjectsProps): DatabaseObjects => {
     const func = _supportedToDatastoreAdapterFunc[props.datastoreType]
     if (!func) {
       throw new Error(`Unhandled type ${props.datastoreType}`)
     }
-    return func(props)
+    const databaseObjects = func(props)
+    const currentDisposers = disposersState.get().instance() ?? []
+    disposersState.set([...currentDisposers, databaseObjects.cleanup])
+    return databaseObjects
   }
 
   const getOrm = (props: { datastoreAdapter: DatastoreAdapter }) => {
@@ -338,18 +366,17 @@ export const create = (
     }
   }
 
-  const cleanup = async () => {
-    const databases: Record<string, DatabaseObjects> = getDatabases()
-    await asyncMap(
-      Object.values(databases),
-      (d: DatabaseObjects) => d.cleanup(),
-      1
-    )
+  const dispose = async () => {
+    const disposers = disposersState.get().instance() ?? []
+    databasesState.set(undefined)
+    disposersState.set([])
+    if (disposers.length === 0) {
+      return
+    }
+    await asyncMap(disposers, (disposeDb: _DatabaseDisposer) => disposeDb(), 1)
   }
 
-  const _getDatabases = (): {
-    default: DatabaseObjects
-  } & Record<string, DatabaseObjects> => {
+  const _getDatabases = (): MultiDatabases => {
     const neededProps = {
       environment: context.config.environment,
       systemName: context.config.systemName,
@@ -384,7 +411,15 @@ export const create = (
     }
   }
 
-  const getDatabases = memoizeValueSync(_getDatabases)
+  const getDatabases = (): MultiDatabases => {
+    const existing = databasesState.get().instance()
+    if (existing) {
+      return existing
+    }
+    const initialized = _getDatabases()
+    databasesState.set(initialized)
+    return initialized
+  }
 
   const getModelProps = <
     TModelOverrides extends object = object,
@@ -419,7 +454,8 @@ export const create = (
     getDatabaseObjects,
     getOrm,
     getDatabases,
-    cleanup,
+    cleanup: dispose,
     getModelProps,
+    dispose,
   }
 }

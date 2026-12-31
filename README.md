@@ -18,6 +18,8 @@ This repository focuses on accessing and manipulating data, especially the abili
 - Sqlite - [functional-models-orm-sql](https://github.com/monolithst/functional-models-orm-sql)
 - AWS Dynamo DB - [functional-models-orm-dynamo](https://github.com/monolithst/functional-models-orm-dynamo)
 - In-Memory - [functional-models-orm-memory](https://github.com/monolithst/functional-models-orm-memory)
+- JSON - [functional-models-orm-json](https://github.com/monolithst/functional-models-orm-json)
+- Redis - [functional-models-orm-redis](https://github.com/monolithst/functional-models-orm-redis)
 
 ## How To Add To a Node In Layers System
 
